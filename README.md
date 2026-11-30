@@ -23,7 +23,8 @@ Regeln (einstellbar, der eröffnende Spieler entscheidet):
 GitHub Actions (`.github/workflows/android.yml`) baut und testet jeden Pull Request. Ein Release entsteht
 dabei nicht – das wird bewusst von Hand ausgelöst, damit nicht jede kleine Änderung ein Update auslöst:
 
-- **Neues Release veröffentlichen:** auf GitHub *Actions → Android APK → Run workflow* (Branch `main`).
+- **Neues Release veröffentlichen:** auf GitHub *Actions → Android APK → Run workflow* (Branch `main`),
+  oder per API-Auftrag `repository_dispatch` mit Typ `release` (so löst Claude auf Wunsch ein Release aus).
   Danach liegt die APK unter *Releases → latest* (`sterneversenken.apk`), und die App bietet das Update an.
 - **Stand eines Pull Requests testen:** im Actions-Lauf des PRs unter *Artifacts → sterneversenken-apk*
   herunterladen und entpacken.
