@@ -673,60 +673,56 @@ button { font: inherit; color: inherit; }
 .toast.bad { border-color: var(--bad); }
 
 .banner {
-  position: fixed; left: 0; right: 0; top: 42%;
+  position: fixed; left: 0; right: 0; top: 40%;
   z-index: 40;
   text-align: center;
-  font: 900 clamp(24px, 8vw, 44px)/1.1 var(--display);
+  font: 900 clamp(26px, 9vw, 50px)/1.1 var(--display);
   letter-spacing: .12em;
   text-transform: uppercase;
   color: var(--gold);
-  text-shadow: 0 0 24px rgba(255, 213, 74, .6);
+  --glow: rgba(255, 213, 74, .65);
+  text-shadow: 0 0 18px var(--glow), 0 0 50px var(--glow), 0 2px 0 rgba(0, 0, 0, .6);
   pointer-events: none;
   opacity: 0;
-  padding: 0 16px;
+  padding: 10px 16px;
 }
-.banner.show { animation: banner 1.8s ease forwards; }
+.banner[data-tone="bad"] { color: #ff6b75; --glow: rgba(255, 77, 90, .7); }
+.banner[data-tone="good"] { color: #ffe27a; }
+/* Leuchtband hinter dem Schriftzug */
+.banner::before {
+  content: '';
+  position: absolute; left: 0; right: 0; top: 50%;
+  height: 120%;
+  transform: translateY(-50%) scaleX(0);
+  background: linear-gradient(90deg, transparent, var(--glow) 50%, transparent);
+  opacity: .35;
+  z-index: -1;
+}
+.banner.show { animation: banner 1.9s cubic-bezier(.2, .8, .2, 1) forwards; }
+.banner.show::before { animation: banner-band 1.9s ease-out forwards; }
 @keyframes banner {
-  0% { opacity: 0; transform: scale(1.4); letter-spacing: .4em; }
-  20% { opacity: 1; transform: scale(1); letter-spacing: .12em; }
-  75% { opacity: 1; }
-  100% { opacity: 0; transform: scale(.96); }
+  0% { opacity: 0; transform: scale(2.6); letter-spacing: .5em; }
+  12% { opacity: 1; transform: scale(.9); letter-spacing: .1em; }
+  20% { transform: scale(1.06); }
+  28% { transform: scale(1); letter-spacing: .12em; }
+  78% { opacity: 1; transform: scale(1.02); }
+  100% { opacity: 0; transform: scale(1.08); letter-spacing: .14em; }
 }
+@keyframes banner-band {
+  0%, 10% { transform: translateY(-50%) scaleX(0); opacity: .9; }
+  30% { transform: translateY(-50%) scaleX(1); opacity: .4; }
+  100% { transform: translateY(-50%) scaleX(1.2); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .banner.show { animation: banner-fade 1.8s ease forwards; }
+  .banner.show::before { animation: none; }
+}
+@keyframes banner-fade { 0% { opacity: 0; } 15%, 80% { opacity: 1; } 100% { opacity: 0; } }
 
 /* ---- Effekte ----------------------------------------------------------------- */
+/* Partikel-Leinwand (fx.js): zeichnet nur, solange etwas explodiert. */
+.fx-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 31; }
 .fx-layer { position: fixed; inset: 0; pointer-events: none; z-index: 30; overflow: hidden; }
-.bolt {
-  position: absolute; left: 0; top: 0;
-  width: 70px; height: 4px;
-  border-radius: 4px;
-  transform-origin: 100% 50%;
-  background: linear-gradient(90deg, transparent, var(--bolt) 45%, #fff);
-  box-shadow: 0 0 10px var(--bolt), 0 0 20px var(--bolt);
-}
-.boom { position: absolute; width: 0; height: 0; }
-.boom i { position: absolute; left: 0; top: 0; border-radius: 50%; transform: translate(-50%, -50%); }
-.boom .flash {
-  width: calc(var(--cell) * 2.2); height: calc(var(--cell) * 2.2);
-  background: radial-gradient(circle, #fff 0 12%, #ffd27a 28%, rgba(255, 110, 30, .8) 48%, transparent 70%);
-  animation: flash .6s ease-out forwards;
-}
-.boom .ring {
-  width: calc(var(--cell) * .6); height: calc(var(--cell) * .6);
-  border: 2px solid rgba(255, 200, 120, .9);
-  animation: ring .6s ease-out forwards;
-}
-.boom-sunk .flash { width: calc(var(--cell) * 4); height: calc(var(--cell) * 4); animation-duration: .9s; }
-.boom-sunk .ring { animation-duration: .9s; border-width: 3px; }
-.boom-miss .flash { width: calc(var(--cell) * 1.2); height: calc(var(--cell) * 1.2); background: radial-gradient(circle, rgba(220, 240, 255, .9) 0 15%, rgba(120, 190, 255, .5) 40%, transparent 70%); }
-.boom-miss .ring { border-color: rgba(150, 210, 255, .8); }
-@keyframes flash { from { transform: translate(-50%, -50%) scale(.2); opacity: 1; } to { transform: translate(-50%, -50%) scale(1.1); opacity: 0; } }
-@keyframes ring { from { transform: translate(-50%, -50%) scale(.3); opacity: 1; } to { transform: translate(-50%, -50%) scale(3.2); opacity: 0; } }
-.spark {
-  position: absolute;
-  width: 5px; height: 5px; border-radius: 50%;
-  background: var(--spark);
-  box-shadow: 0 0 6px var(--spark);
-}
 .screen-flash { position: absolute; inset: 0; box-shadow: inset 0 0 120px 30px var(--flash); }
 
 /* ---- Querformat / Tablet ----------------------------------------------------- */
@@ -838,6 +834,12 @@ body.warping .screen.active { opacity: 0; transform: scale(.96); }
   text-shadow: 0 0 30px rgba(255, 213, 74, .7), 0 0 90px rgba(255, 213, 74, .35);
 }
 .cd-num.pop { animation: cd-pop .85s cubic-bezier(.2, .8, .2, 1); }
-@keyframes cd-pop { from { transform: scale(1.7); opacity: 0; } 30% { opacity: 1; } to { transform: scale(1); } }
+@keyframes cd-pop {
+  from { transform: scale(2.6); opacity: 0; }
+  22% { transform: scale(.88); opacity: 1; }
+  40% { transform: scale(1.08); }
+  60%, to { transform: scale(1); }
+}
+.cd-num.final { color: #fff; text-shadow: 0 0 30px #fff, 0 0 90px rgba(255, 213, 74, .8); }
 .cd-label { display: block; margin-top: 6px; font: 700 14px var(--display); letter-spacing: .22em; text-transform: uppercase; color: #fff3c4; }
 @media (prefers-reduced-motion: reduce) { .cd-num.pop { animation: none; } }
