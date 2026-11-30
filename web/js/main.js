@@ -274,7 +274,7 @@ function setReadyState(state) {
     btn.textContent = 'Bereit';
     btn.disabled = !placement.isComplete();
   } else {
-    btn.textContent = state === 'countdown' ? 'Bereit zurücknehmen' : 'Bereit ✓ – tippen zum Ändern';
+    btn.textContent = state === 'countdown' ? 'Abbrechen' : 'Bereit ✓ – tippen zum Ändern';
     btn.disabled = false;
   }
 }
