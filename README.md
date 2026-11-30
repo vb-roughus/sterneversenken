@@ -20,10 +20,13 @@ Regeln (einstellbar, der eröffnende Spieler entscheidet):
 
 ## Installieren
 
-Jeder Push baut per GitHub Actions eine APK (`.github/workflows/android.yml`).
+GitHub Actions (`.github/workflows/android.yml`) baut und testet jeden Pull Request. Ein Release entsteht
+dabei nicht – das wird bewusst von Hand ausgelöst, damit nicht jede kleine Änderung ein Update auslöst:
 
-- **Neueste Version von `main`:** unter *Releases → latest* die Datei `sterneversenken.apk` herunterladen.
-- **Andere Branches:** im Actions-Lauf unter *Artifacts → sterneversenken-apk* herunterladen und entpacken.
+- **Neues Release veröffentlichen:** auf GitHub *Actions → Android APK → Run workflow* (Branch `main`).
+  Danach liegt die APK unter *Releases → latest* (`sterneversenken.apk`), und die App bietet das Update an.
+- **Stand eines Pull Requests testen:** im Actions-Lauf des PRs unter *Artifacts → sterneversenken-apk*
+  herunterladen und entpacken.
 
 Auf dem Handy „Installation aus unbekannten Quellen“ erlauben und die APK öffnen.
 Beim ersten Spiel mit zwei Handys fragt die App nach den Berechtigungen **Standort** und
