@@ -4,6 +4,7 @@ import { FLEET, cellsOf, coordLabel, shipDef } from './engine.js';
 import { BoardView, fleetIcons } from './boardview.js';
 import { laser, explode, sinkShip, fireworks, wreckage, slam, flashScreen, shakeOffset, wait } from './fx.js';
 import { sfx, vibrate } from './audio.js';
+import { Turret } from './turret.js';
 
 const MY_LASER = '#5dff9a';
 const ENEMY_LASER = '#ff4d5a';
@@ -25,6 +26,7 @@ export class BattleUI {
     this.scoreEl = root.querySelector('.score');
     this.ownWrap = root.querySelector('.own-wrap');
     this.resultEl = root.querySelector('.result');
+    this.turret = new Turret(root.querySelector('.turret'));
     // Höhe der Ergebnisleiste merken, damit das Brett darüber Platz findet (siehe CSS --result-h)
     const card = this.resultEl.querySelector('.result-card');
     if ('ResizeObserver' in window) {
@@ -68,6 +70,11 @@ export class BattleUI {
     this.enemyNameEl.textContent = ctx.opp;
     this.ownNameEl.textContent = ctx.me;
     this.render();
+    // Geschützturm in Grundstellung: aufs gegnerische Brett gerichtet
+    requestAnimationFrame(() => {
+      const r = this.enemyView.field.getBoundingClientRect();
+      if (r.width) this.turret.aim({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+    });
   }
 
   pick(cell) {
@@ -89,6 +96,10 @@ export class BattleUI {
     this.target = cell;
     sfx.select();
     this.render();
+    // Geschützturm schwenkt schon beim Anvisieren mit
+    const r = this.enemyView.cellRect(cell.x, cell.y);
+    const turned = this.turret.aim({ x: r.cx, y: r.cy });
+    if (turned > 4) sfx.servo(turned);
   }
 
   fire(cell) {
@@ -159,12 +170,18 @@ export class BattleUI {
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   }
 
-  /** Laser zum Ziel; das Ergebnis kommt evtl. später (Netzwerk). */
-  shootLaser(x, y) {
+  /** Laser zum Ziel – aus dem Geschützturm, sofern er zu sehen ist; das Ergebnis kommt evtl. später (Netzwerk). */
+  async shootLaser(x, y) {
     const cell = this.enemyView.cellRect(x, y);
-    sfx.laser(false);
+    const to = { x: cell.cx, y: cell.cy };
     vibrate(15);
-    return laser(this.fireOrigin(), { x: cell.cx, y: cell.cy }, MY_LASER);
+    const shot = await this.turret.fire(to, (deg) => sfx.servo(deg));
+    if (shot) {
+      sfx.turbolaser();
+      return laser(shot.from, to, MY_LASER, { spread: shot.spread });
+    }
+    sfx.laser(false);
+    return laser(this.fireOrigin(), to, MY_LASER);
   }
 
   /**

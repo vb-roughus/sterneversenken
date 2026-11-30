@@ -283,21 +283,28 @@ function detonate(x, y, cell, delay = 0, power = 1) {
 
 // ---- Öffentliche Effekte ------------------------------------------------------------------------------
 
-/** Doppelter Laserschuss von `from` nach `to` (Bildschirmkoordinaten). Löst auf, wenn er einschlägt. */
-export function laser(from, to, color) {
+/**
+ * Doppelter Laserschuss von `from` nach `to` (Bildschirmkoordinaten). Löst auf, wenn er einschlägt.
+ * spread: halber Abstand der beiden Bolzen am Ursprung (z. B. Abstand der Geschützrohre);
+ * am Ziel laufen sie zusammen.
+ */
+export function laser(from, to, color, { spread = 6 } = {}) {
   const dist = Math.hypot(to.x - from.x, to.y - from.y);
   const duration = reduced ? 0.1 : Math.max(0.15, Math.min(0.26, (dist * 0.45) / 1000));
   const angle = Math.atan2(to.y - from.y, to.x - from.x);
-  const nx = -Math.sin(angle) * 6;
-  const ny = Math.cos(angle) * 6;
-  // Mündungsblitz, wenn der Ursprung sichtbar ist
-  if (from.y >= 0 && from.y <= window.innerHeight) {
-    fx.add({ type: 'flash', x: from.x, y: from.y, r: 34, color, life: 0.2 });
-    sparks(from.x, from.y, 6, { colors: [color, '#ffffff'], speed: [80, 200], life: [0.15, 0.3], grav: 0 });
-  }
+  const nx = -Math.sin(angle);
+  const ny = Math.cos(angle);
+  const visible = from.y >= 0 && from.y <= window.innerHeight;
   const one = (sign, delay) =>
     new Promise((resolve) => {
-      fx.add({ type: 'bolt', x0: from.x + nx * sign, y0: from.y + ny * sign, x1: to.x - nx * sign, y1: to.y - ny * sign, wid: 3.2, tail: 0.38, color, life: duration, delay, done: resolve });
+      const x0 = from.x + nx * spread * sign;
+      const y0 = from.y + ny * spread * sign;
+      // Mündungsblitz am jeweiligen Rohr, wenn der Ursprung zu sehen ist
+      if (visible) {
+        fx.add({ type: 'flash', x: x0, y: y0, r: 26, color, life: 0.2, delay });
+        sparks(x0, y0, 4, { colors: [color, '#ffffff'], speed: [80, 200], life: [0.15, 0.3], grav: 0, delay });
+      }
+      fx.add({ type: 'bolt', x0, y0, x1: to.x + nx * 1.5 * sign, y1: to.y + ny * 1.5 * sign, wid: 3.4, tail: 0.38, color, life: duration, delay, done: resolve });
     });
   return Promise.all([one(-1, 0), one(1, 0.04)]);
 }
