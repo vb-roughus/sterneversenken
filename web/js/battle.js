@@ -1,8 +1,8 @@
 // Gefechtsansicht für einen Spieler: gegnerisches Feld (Ziel), eigenes Feld, Status, Feuerknopf.
 
-import { FLEET, coordLabel, shipDef } from './engine.js';
+import { FLEET, cellsOf, coordLabel, shipDef } from './engine.js';
 import { BoardView, fleetIcons } from './boardview.js';
-import { laser, explode, flashScreen, wait } from './fx.js';
+import { laser, explode, sinkShip, fireworks, wreckage, slam, flashScreen, shakeOffset, wait } from './fx.js';
 import { sfx, vibrate } from './audio.js';
 
 const MY_LASER = '#5dff9a';
@@ -38,8 +38,11 @@ export class BattleUI {
     this.lastEnemy = null;
     this.reveal = null;
 
-    this.enemyView.field.addEventListener('click', (e) => {
-      const cell = this.enemyView.cellFromPoint(e.clientX, e.clientY);
+    // Am ganzen Ziel-Container lauschen: wackelt das Bild gerade, wird gegen die Ruhelage des
+    // Bretts ausgewertet – auch ein Tipp knapp neben dem verschobenen Brett zählt dann.
+    this.enemyView.root.addEventListener('click', (e) => {
+      const o = shakeOffset();
+      const cell = this.enemyView.cellFromPoint(e.clientX + o.x, e.clientY + o.y);
       if (cell) this.pick(cell);
     });
     this.fireBtn.addEventListener('click', () => {
@@ -174,9 +177,28 @@ export class BattleUI {
     if (this.aiming && this.aiming.x === shot.x && this.aiming.y === shot.y) this.aiming = null;
     this.render();
     this.playImpact(shot, cell);
-    const blast = explode({ x: cell.cx, y: cell.cy }, shot.result, cell.width);
+    const blast = this.blast(this.enemyView, shot, cell);
     this.announce(shot, false, again);
+    if (shot.result === 'sunk') slam(`${shipDef(shot.ship.id).name} versenkt!`, 'good');
     if (!again) await blast;
+  }
+
+  /** Explosion am Ziel; ein versenktes Schiff fliegt Zelle für Zelle in die Luft. */
+  blast(view, shot, cell) {
+    if (shot.result !== 'sunk' || !shot.ship) return explode({ x: cell.cx, y: cell.cy }, shot.result, cell.width);
+    const points = cellsOf(shot.ship).map((c) => {
+      const r = view.cellRect(c.x, c.y);
+      return { x: r.cx, y: r.cy };
+    });
+    // vom Einschlag aus nach aussen
+    points.sort((a, b) => Math.hypot(a.x - cell.cx, a.y - cell.cy) - Math.hypot(b.x - cell.cx, b.y - cell.cy));
+    return sinkShip(points, cell.width);
+  }
+
+  /** Feuerwerk über dem gegnerischen Brett (Sieg) bzw. brennende Trümmer auf dem eigenen (Niederlage). */
+  celebrate(won) {
+    const rect = (won ? this.enemyView : this.ownView).field.getBoundingClientRect();
+    return won ? fireworks(rect) : wreckage(rect);
   }
 
   /**
@@ -193,9 +215,10 @@ export class BattleUI {
     this.lastOwn = { x: shot.x, y: shot.y };
     this.render();
     this.playImpact(shot, cell);
-    if (shot.result !== 'miss') flashScreen();
-    const blast = explode({ x: cell.cx, y: cell.cy }, shot.result, cell.width);
+    if (shot.result !== 'miss') flashScreen(shot.result === 'sunk' ? 'rgba(255,40,40,.5)' : undefined);
+    const blast = this.blast(this.ownView, shot, cell);
     this.announce(shot, true);
+    if (shot.result === 'sunk') slam(`${shipDef(shot.ship.id).name} verloren!`, 'bad');
     await wait(shot.result === 'miss' ? 350 : 500);
     if (!release) return;
     await blast;

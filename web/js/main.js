@@ -6,7 +6,7 @@ import { Starfield } from './starfield.js';
 import { Placement } from './placement.js';
 import { BattleUI } from './battle.js';
 import { sfx, unlockAudio, setSoundEnabled, setVibrateEnabled, vibrate } from './audio.js';
-import { wait } from './fx.js';
+import { wait, pulse, slam, flashScreen } from './fx.js';
 import { shipSvg } from './ships.js';
 import { bridge, callNative, nativeEvents } from './native.js';
 
@@ -86,12 +86,8 @@ function toast(text, bad = false) {
   toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
 }
 
-function banner(text) {
-  const el = $('#banner');
-  el.textContent = text;
-  el.classList.remove('show');
-  void el.offsetWidth;
-  el.classList.add('show');
+function banner(text, tone = '') {
+  slam(text, tone);
 }
 
 function fillButtons(box, buttons, done) {
@@ -145,6 +141,7 @@ async function hyperjump() {
   document.body.classList.add('warping');
   sfx.battleStart();
   await starfield.jump(1100);
+  flashScreen('rgba(190,230,255,.55)'); // Austritt aus dem Hyperraum
   await wait(250);
   document.body.classList.remove('warping');
 }
@@ -292,10 +289,14 @@ const countdown = {
     const show = () => {
       num.textContent = String(n);
       num.classList.remove('pop');
+      num.classList.toggle('final', n === 0);
       void num.offsetWidth;
       num.classList.add('pop');
       sfx.count(n);
       vibrate(n ? 15 : 45);
+      // Druckwelle, wenn die Ziffer aufschlägt (siehe cd-pop)
+      const r = num.getBoundingClientRect();
+      pulse({ x: r.left + r.width / 2, y: r.top + r.height / 2 }, n === 0, 0.17);
     };
     el.hidden = false;
     show();
@@ -544,7 +545,8 @@ class LocalMatch {
     else sfx.defeat();
     const title = this.mode === 'ai' ? (w === 0 ? 'Sieg!' : 'Niederlage') : `${this.names[w]} siegt!`;
     battle.setStatus(title, 'Gefecht beendet', humanWon ? 'good' : 'bad');
-    banner(title);
+    banner(title, humanWon ? 'good' : 'bad');
+    battle.celebrate(humanWon);
     await wait(1300);
     if (this.ended) return;
     battle.showResult({
@@ -947,7 +949,8 @@ class OnlineMatch {
     if (won) sfx.victory();
     else sfx.defeat();
     battle.setStatus(won ? 'Sieg!' : 'Niederlage', 'Gefecht beendet', won ? 'good' : 'bad');
-    banner(won ? 'Sieg!' : 'Niederlage');
+    banner(won ? 'Sieg!' : 'Niederlage', won ? 'good' : 'bad');
+    battle.celebrate(won);
     await wait(1300);
     const s = this.session;
     battle.showResult({
