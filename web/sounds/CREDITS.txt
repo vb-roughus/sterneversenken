@@ -1,0 +1,9 @@
+start.ogg
+=========
+
+"Custom Powerful Thunderous Speed Boost" von artninja
+Quelle: https://freesound.org/s/826627/
+Bearbeitung: Stille am Anfang und Ende entfernt, kurz ausgeblendet, als Ogg Vorbis gespeichert.
+
+Lizenz: bitte auf der Freesound-Seite prüfen (dort steht die vom Urheber gewählte
+Creative-Commons-Lizenz). Diese Datei nennt den Urheber, wie es CC BY/CC BY-NC verlangen.

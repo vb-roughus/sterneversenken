@@ -1,6 +1,6 @@
 import { FLEET, Board, Game, randomFleet, normalizeRules, coordLabel, shipDef } from './engine.js';
 import { chooseShot, AI_LEVELS } from './ai.js';
-import { NetSession } from './netgame.js';
+import { NetSession, COUNTDOWN_MS } from './netgame.js';
 import { getTransport } from './net.js';
 import { Starfield } from './starfield.js';
 import { Placement } from './placement.js';
@@ -143,7 +143,7 @@ starfield.start();
 
 async function hyperjump() {
   document.body.classList.add('warping');
-  sfx.hyperspace();
+  sfx.battleStart();
   await starfield.jump(1100);
   await wait(250);
   document.body.classList.remove('warping');
@@ -252,7 +252,7 @@ $('[data-ai-levels]').addEventListener('click', (e) => {
 
 const placement = new Placement($('[data-screen="place"]'), {
   onChange: (p) => {
-    $('[data-action="ready"]').disabled = !p.isComplete() || p.root.classList.contains('locked');
+    $('[data-action="ready"]').disabled = !p.isComplete() && !p.root.classList.contains('locked');
   },
 });
 const battle = new BattleUI($('[data-screen="battle"]'));
@@ -262,13 +262,62 @@ function setPlaceTexts(title, sub) {
   bindText('place-sub', sub);
 }
 
-function lockPlacement(locked, label = 'Bereit') {
-  const root = placement.root;
-  root.classList.toggle('locked', locked);
+/**
+ * Zustand des Bereit-Knopfs beim Aufstellen:
+ * editing = Aufstellung ändern, ready = bereit (antippen nimmt es zurück), countdown = beide bereit.
+ */
+function setReadyState(state) {
   const btn = $('[data-action="ready"]');
-  btn.textContent = label;
-  btn.disabled = locked || !placement.isComplete();
+  placement.root.classList.toggle('locked', state !== 'editing');
+  btn.classList.toggle('is-ready', state !== 'editing');
+  if (state === 'editing') {
+    btn.textContent = 'Bereit';
+    btn.disabled = !placement.isComplete();
+  } else {
+    btn.textContent = state === 'countdown' ? 'Bereit zurücknehmen' : 'Bereit ✓ – tippen zum Ändern';
+    btn.disabled = false;
+  }
 }
+
+/** Countdown 3 … 0 beim Aufstellen, wenn beide bereit sind. */
+const countdown = {
+  timer: null,
+  start(ms, onDone) {
+    this.stop();
+    const el = $('#countdown');
+    const num = $('.cd-num', el);
+    const steps = 3;
+    const stepMs = Math.max(200, (ms - 400) / steps);
+    let n = steps;
+    const show = () => {
+      num.textContent = String(n);
+      num.classList.remove('pop');
+      void num.offsetWidth;
+      num.classList.add('pop');
+      sfx.count(n);
+      vibrate(n ? 15 : 45);
+    };
+    el.hidden = false;
+    show();
+    this.timer = setInterval(() => {
+      n -= 1;
+      if (n >= 0) show();
+      if (n <= 0) {
+        clearInterval(this.timer);
+        this.timer = setTimeout(() => {
+          this.timer = null;
+          onDone?.();
+        }, Math.max(0, ms - steps * stepMs));
+      }
+    }, stepMs);
+  },
+  stop() {
+    clearInterval(this.timer);
+    clearTimeout(this.timer);
+    this.timer = null;
+    $('#countdown').hidden = true;
+  },
+};
 
 function statTable(names, stats, score) {
   return {
@@ -316,20 +365,53 @@ class LocalMatch {
 
   placeFor(p) {
     this.placing = p;
+    this.localReady = false;
     placement.reset(this.rules);
-    lockPlacement(false);
+    setReadyState('editing');
     const sub = this.mode === 'hotseat' ? `${this.names[p]} · ${rulesSummary(this.rules)}` : `Gegen ${this.names[1]} · ${rulesSummary(this.rules)}`;
     setPlaceTexts('Flotte aufstellen', sub);
     bindText('opp-status', '');
     show('place');
   }
 
+  get placeReady() {
+    return !!this.localReady;
+  }
+
   onPlaced(fleet) {
+    sfx.ready();
+    vibrate(30);
     this.fleets[this.placing] = fleet;
     if (this.mode === 'hotseat' && this.placing === 0) {
       this.passTo(1, `${this.names[0]} ist bereit. Jetzt stellst du deine Flotte auf.`, () => this.placeFor(1));
       return;
     }
+    // Der Gegner (KI bzw. erster Spieler) ist schon bereit: Countdown, solange noch widerrufbar.
+    this.localReady = true;
+    setReadyState('countdown');
+    bindText('opp-status', `Beide bereit – ${this.names[this.mode === 'ai' ? 1 : 0]} wartet schon.`);
+    setTimeout(() => {
+      if (this.localReady) {
+        sfx.bothReady();
+        vibrate([60, 40, 120]);
+      }
+    }, 260);
+    countdown.start(COUNTDOWN_MS, () => this.startBattle());
+  }
+
+  unready() {
+    if (!this.localReady) return;
+    this.localReady = false;
+    countdown.stop();
+    sfx.unready();
+    setReadyState('editing');
+    bindText('opp-status', `${this.names[this.mode === 'ai' ? 1 : 0]} ist bereit.`);
+  }
+
+  startBattle() {
+    if (this.ended || !this.localReady) return;
+    this.localReady = false;
+    setReadyState('editing');
     this.game = new Game({ rules: this.rules, first: this.first, boards: [new Board(this.fleets[0]), new Board(this.fleets[1])] });
     if (this.mode === 'hotseat') {
       this.passTo(this.first, `${this.names[this.first]} eröffnet das Gefecht.`, () => this.enterBattle(this.first, true));
@@ -494,6 +576,7 @@ class LocalMatch {
 
   end() {
     this.ended = true;
+    countdown.stop();
     controller = null;
     show('menu');
   }
@@ -598,7 +681,30 @@ class OnlineMatch {
       if (!this.reconnecting) status(`Verbunden mit ${name}`);
     });
     s.on('setup', () => this.enqueue(() => this.enterPlacement()));
-    s.on('opponentReady', () => this.enqueue(() => this.updateOppStatus()));
+    s.on('opponentReady', () =>
+      this.enqueue(() => {
+        sfx.select();
+        this.updateOppStatus();
+      }),
+    );
+    s.on('opponentUnready', () => this.enqueue(() => this.updateOppStatus()));
+    s.on('countdown', ({ ms }) =>
+      this.enqueue(() => {
+        sfx.bothReady();
+        vibrate([60, 40, 120]);
+        setReadyState('countdown');
+        this.updateOppStatus();
+        countdown.start(ms);
+      }),
+    );
+    s.on('countdownCancel', () =>
+      this.enqueue(() => {
+        countdown.stop();
+        if (s.phase === 'placing') setReadyState(s.myReady ? 'ready' : 'editing');
+        this.updateOppStatus();
+      }),
+    );
+    s.on('lateStart', () => toast('Zu spät – das Gefecht hatte schon begonnen.'));
     s.on('battle', () => this.enqueue(() => this.enterBattle(true)));
     s.on('fired', ({ x, y }) => {
       this.laser = battle.shootLaser(x, y);
@@ -754,7 +860,8 @@ class OnlineMatch {
     if ($('#dialog').dataset.kind === 'rematch' && !$('#dialog').hidden) closeDialog(false);
     this.reconnecting = false;
     placement.reset(this.session.rules);
-    lockPlacement(false);
+    countdown.stop();
+    setReadyState('editing');
     setPlaceTexts('Flotte aufstellen', `Gegen ${this.opp} · ${rulesSummary(this.session.rules)}`);
     this.updateOppStatus();
     show('place');
@@ -762,7 +869,17 @@ class OnlineMatch {
   }
 
   updateOppStatus() {
-    bindText('opp-status', this.session.oppReady ? `${this.opp} ist bereit.` : `${this.opp} stellt die Flotte auf …`);
+    const s = this.session;
+    let text;
+    if (s.myReady && s.oppReady) text = 'Beide bereit – gleich geht’s los!';
+    else if (s.oppReady) text = `${this.opp} ist bereit.`;
+    else if (s.myReady) text = `Du bist bereit – warte auf ${this.opp} …`;
+    else text = `${this.opp} stellt die Flotte auf …`;
+    bindText('opp-status', text);
+  }
+
+  get placeReady() {
+    return this.session.phase === 'placing' && this.session.myReady;
   }
 
   onPlaced(fleet) {
@@ -770,12 +887,25 @@ class OnlineMatch {
       toast('Aufstellung ungültig', true);
       return;
     }
-    if (this.session.phase === 'placing') lockPlacement(true, `Warte auf ${this.opp} …`);
+    sfx.ready();
+    vibrate(30);
+    if (this.session.phase === 'placing' && !this.session.countingDown) setReadyState('ready');
+    this.updateOppStatus();
+  }
+
+  /** Bereit zurücknehmen, um die Aufstellung nochmals zu ändern. */
+  unready() {
+    if (!this.session.unready()) return;
+    sfx.unready();
+    countdown.stop();
+    setReadyState('editing');
+    this.updateOppStatus();
   }
 
   async enterBattle(jump) {
     hideOverlay();
-    lockPlacement(false);
+    countdown.stop();
+    setReadyState('editing');
     if (jump) await hyperjump();
     if (this.ended) return;
     const s = this.session;
@@ -885,7 +1015,7 @@ class OnlineMatch {
     if (s.phase === 'placing') {
       if (current !== 'place') this.enterPlacement();
       else this.updateOppStatus();
-      if (s.myReady) lockPlacement(true, `Warte auf ${this.opp} …`);
+      if (s.myReady) setReadyState(s.countingDown ? 'countdown' : 'ready');
     } else if (s.phase === 'battle') {
       if (current !== 'battle') return this.enterBattle(false);
       this.updateStatus();
@@ -905,6 +1035,7 @@ class OnlineMatch {
       return;
     }
     this.reconnecting = true;
+    this.session.connectionLost(); // laufenden Countdown abbrechen
     if (current === 'battle') battle.render();
     showOverlay({
       title: 'Verbindung verloren',
@@ -1171,10 +1302,9 @@ document.addEventListener('click', (e) => {
       placement.clear();
       break;
     case 'ready':
-      if (placement.isComplete() && controller) {
-        sfx.select();
-        controller.onPlaced(placement.fleet);
-      }
+      if (!controller) break;
+      if (controller.placeReady) controller.unready();
+      else if (placement.isComplete()) controller.onPlaced(placement.fleet);
       break;
     case 'update':
       sfx.click();

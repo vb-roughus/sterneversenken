@@ -477,6 +477,7 @@ button { font: inherit; color: inherit; }
 .dock-name { grid-area: name; font: 700 10.5px/1.2 var(--display); letter-spacing: .03em; text-transform: uppercase; max-width: 100%; hyphens: manual; overflow-wrap: anywhere; }
 .dock-meta { grid-area: meta; justify-self: end; font: 12px var(--mono); color: var(--muted); white-space: nowrap; }
 .dock-ship.placed::after { content: '✓'; position: absolute; bottom: 5px; right: 8px; color: var(--good); font-size: 14px; }
+.dock-ship.placed .dock-name { padding-right: 16px; }
 .dock-ship.placed { opacity: .55; }
 .dock-ship.selected { border-color: var(--gold); box-shadow: 0 0 12px rgba(255, 213, 74, .25); opacity: 1; }
 .place-tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -814,3 +815,29 @@ body.warping .screen.active { opacity: 0; transform: scale(.96); }
   width: min(var(--bt-board), max(220px, calc(100vh - var(--result-h, 0px) - 140px)));
   margin: auto;
 }
+
+/* ---- Bereit & Countdown ------------------------------------------------------ */
+[data-screen="place"] [data-action="ready"].is-ready {
+  border-color: var(--good);
+  background: linear-gradient(180deg, rgba(93, 255, 154, .25), rgba(10, 60, 30, .45));
+  color: #dcffe9;
+  box-shadow: 0 0 18px rgba(93, 255, 154, .25);
+}
+.countdown {
+  position: absolute; inset: 0;
+  z-index: 15;
+  display: grid; place-items: center;
+  pointer-events: none; /* „Bereit zurücknehmen“ bleibt antippbar */
+  background: radial-gradient(circle at 50% 45%, rgba(3, 5, 12, .72) 0, rgba(3, 5, 12, .35) 45%, transparent 70%);
+}
+.cd-box { text-align: center; margin-top: -10vh; }
+.cd-num {
+  display: block;
+  font: 900 clamp(110px, 36vw, 200px)/1 var(--display);
+  color: var(--gold);
+  text-shadow: 0 0 30px rgba(255, 213, 74, .7), 0 0 90px rgba(255, 213, 74, .35);
+}
+.cd-num.pop { animation: cd-pop .85s cubic-bezier(.2, .8, .2, 1); }
+@keyframes cd-pop { from { transform: scale(1.7); opacity: 0; } 30% { opacity: 1; } to { transform: scale(1); } }
+.cd-label { display: block; margin-top: 6px; font: 700 14px var(--display); letter-spacing: .22em; text-transform: uppercase; color: #fff3c4; }
+@media (prefers-reduced-motion: reduce) { .cd-num.pop { animation: none; } }

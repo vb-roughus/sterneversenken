@@ -9,6 +9,50 @@ let enabled = true;
 
 export function setSoundEnabled(on) {
   enabled = on;
+  if (on && ctx) preloadSamples();
+}
+
+// ---- Aufgenommene Sounds (Dateien in web/sounds) ------------------------------------------
+const SAMPLE_URLS = {
+  start: 'sounds/start.ogg', // Spielstart nach dem Countdown (Quelle siehe web/sounds/CREDITS.txt)
+};
+const samples = new Map(); // Name -> AudioBuffer (geladen) oder Promise (lädt noch)
+
+function preloadSamples() {
+  const c = ac();
+  if (!c) return;
+  for (const [name, url] of Object.entries(SAMPLE_URLS)) {
+    if (samples.has(name)) continue;
+    samples.set(
+      name,
+      fetch(url)
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`HTTP ${r.status}`))))
+        .then((data) => c.decodeAudioData(data))
+        .then((buffer) => {
+          samples.set(name, buffer);
+          return buffer;
+        })
+        .catch((err) => {
+          console.warn(`Sound ${url} nicht geladen`, err);
+          samples.delete(name);
+          return null;
+        }),
+    );
+  }
+}
+
+/** Spielt einen geladenen Sound; false, wenn er (noch) nicht da ist. */
+function playSample(name, vol = 0.85) {
+  const c = ac();
+  const buffer = samples.get(name);
+  if (!c || !(buffer instanceof AudioBuffer)) return false;
+  const src = c.createBufferSource();
+  src.buffer = buffer;
+  const g = c.createGain();
+  g.gain.value = vol;
+  src.connect(g).connect(master);
+  src.start();
+  return true;
 }
 
 function ac() {
@@ -30,7 +74,7 @@ function ac() {
 
 /** Muss bei der ersten Berührung aufgerufen werden (Autoplay-Regeln). */
 export function unlockAudio() {
-  ac();
+  if (ac()) preloadSamples();
 }
 
 function env(gain, t, attack, peak, decay) {
@@ -100,8 +144,41 @@ export const sfx = {
     tone({ type: 'sine', from: 660, dur: 0.09, vol: 0.18 });
     tone({ type: 'sine', from: 990, dur: 0.12, vol: 0.18, delay: 0.1 });
   },
+  /** Bereit: kurzes Einrasten und ein aufsteigendes Zwei-Ton-Signal. */
+  ready() {
+    noise({ dur: 0.05, vol: 0.35, filter: 'highpass', from: 3200, to: 2400, q: 0.8 });
+    tone({ type: 'square', from: 523, dur: 0.09, vol: 0.12, delay: 0.03 });
+    tone({ type: 'square', from: 784, dur: 0.16, vol: 0.12, delay: 0.12 });
+    tone({ type: 'triangle', from: 1568, dur: 0.24, vol: 0.08, delay: 0.12 });
+  },
+  /** Bereit zurückgenommen: absteigend, leiser. */
+  unready() {
+    tone({ type: 'triangle', from: 784, to: 392, dur: 0.2, vol: 0.14 });
+    noise({ dur: 0.06, vol: 0.18, filter: 'highpass', from: 2600, to: 2000, delay: 0.02 });
+  },
+  /** Beide bereit: wuchtiger Bass-Schlag mit Akkord. */
+  bothReady() {
+    tone({ type: 'sine', from: 95, to: 36, dur: 1.1, vol: 0.75 });
+    noise({ dur: 0.9, vol: 0.42, from: 2000, to: 110 });
+    [196, 247, 294, 392].forEach((f, i) => tone({ type: 'triangle', from: f, dur: 1.0, vol: 0.11, delay: 0.015 * i }));
+    tone({ type: 'sawtooth', from: 98, dur: 0.8, vol: 0.07 });
+    tone({ type: 'square', from: 784, to: 1568, dur: 0.3, vol: 0.07, delay: 0.06 });
+  },
+  /** Countdown: kurzer Piep für 3, 2, 1 – höher und mit Bass bei 0. */
+  count(n) {
+    if (n > 0) {
+      tone({ type: 'square', from: 880, dur: 0.09, vol: 0.12 });
+    } else {
+      tone({ type: 'square', from: 1320, dur: 0.32, vol: 0.14 });
+      tone({ type: 'sine', from: 120, to: 55, dur: 0.45, vol: 0.45 });
+    }
+  },
   error() {
     tone({ type: 'square', from: 180, to: 140, dur: 0.18, vol: 0.12 });
+  },
+  /** Spielstart nach dem Countdown: aufgenommener Sound, sonst der synthetische Sprung. */
+  battleStart() {
+    if (!playSample('start')) sfx.hyperspace();
   },
   hyperspace() {
     noise({ dur: 1.4, vol: 0.35, filter: 'bandpass', from: 200, to: 4000, q: 0.9 });

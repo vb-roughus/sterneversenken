@@ -81,6 +81,11 @@ APK lokal bauen (Android SDK nötig, z. B. über Android Studio):
 
 Schiffsnamen und -grössen stehen zentral in `web/js/engine.js` (`FLEET`), die Grafiken in `web/js/ships.js`.
 
-## Schriften
+## Schriften und Sounds
 
 Orbitron und Share Tech Mono, beide unter der SIL Open Font License (siehe `web/fonts/`).
+
+Die Spielgeräusche werden live synthetisiert. Ausnahme ist der Startsound nach dem Countdown
+(`web/sounds/start.ogg`): „Custom Powerful Thunderous Speed Boost“ von **artninja** auf Freesound
+(https://freesound.org/s/826627/), gekürzt und umgewandelt. Lizenz und Namensnennung siehe
+`web/sounds/CREDITS.txt`.

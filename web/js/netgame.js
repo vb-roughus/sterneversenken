@@ -4,6 +4,11 @@
 // zurückmeldet. Wer am Zug ist, wird aus dem Schussverlauf berechnet. Nach einem
 // Verbindungsabbruch tauschen die Geräte ihren Verlauf aus ("sync") und spielen weiter.
 // Nach Spielende legen beide ihre Flotte offen; so fallen falsche Meldungen auf.
+//
+// Bereit & Countdown: Wer bereit ist, kann das widerrufen ("unready"), solange das Gefecht noch
+// nicht begonnen hat. Sind beide bereit, startet der Host einen Countdown ("countdown") und
+// beginnt danach das Gefecht ("start"). Der Host entscheidet allein über den Start, damit beide
+// Geräte garantiert gleichzeitig ins Gefecht gehen.
 
 import { Emitter } from './emitter.js';
 import {
@@ -17,7 +22,8 @@ import {
   verifyReveal,
 } from './engine.js';
 
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2; // 2: Bereit widerrufen + Countdown
+export const COUNTDOWN_MS = 3400; // 3 … 2 … 1 … 0, dann Start
 
 const isInt = (v) => Number.isInteger(v);
 const isCoord = (x, y) => isInt(x) && isInt(y) && inBounds(x, y);
@@ -61,9 +67,16 @@ export class NetSession extends Emitter {
    * @param {string} o.name  eigener Name
    * @param {object} [o.rules] Regeln (nur beim Host massgebend)
    * @param {(msg:object)=>void} o.send
+   * @param {number} [o.countdownMs] Dauer des Countdowns, wenn beide bereit sind (0 = sofort)
+   * @param {{set: Function, clear: Function}} [o.timers] für Tests austauschbar
    */
-  constructor({ role, name, rules, send, rng = Math.random }) {
+  constructor({ role, name, rules, send, rng = Math.random, countdownMs = COUNTDOWN_MS, timers }) {
     super();
+    this.countdownMs = countdownMs;
+    this.timers = timers || { set: (fn, ms) => setTimeout(fn, ms), clear: (id) => clearTimeout(id) };
+    this.countdownTimer = null;
+    this.countingDown = false;
+    this.readyFleet = null;
     this.role = role;
     this.name = name;
     this.hostRules = normalizeRules(rules);
@@ -125,13 +138,28 @@ export class NetSession extends Emitter {
 
   /** Eigene Flotte festlegen und Bereitschaft melden. */
   placeFleet(fleet) {
-    if (this.phase !== 'placing') return false;
+    if (this.phase !== 'placing' || this.myReady) return false;
     if (!validateFleet(fleet, this.rules)) return false;
+    this.readyFleet = fleet.map((sh) => ({ ...sh }));
     this.game.boards[0] = new Board(fleet);
     this.myReady = true;
     this.send({ t: 'ready', gameId: this.gameId });
-    this._maybeStartBattle();
+    this._maybeCountdown();
     return true;
+  }
+
+  /** Bereitschaft widerrufen (Aufstellung nochmals ändern) – geht bis zum Start des Gefechts. */
+  unready() {
+    if (this.phase !== 'placing' || !this.myReady) return false;
+    this.myReady = false;
+    this.send({ t: 'unready', gameId: this.gameId });
+    this._cancelCountdown();
+    return true;
+  }
+
+  /** Verbindung weg: laufenden Countdown abbrechen (nach dem Wiederverbinden startet er neu). */
+  connectionLost() {
+    this._cancelCountdown();
   }
 
   fire(x, y) {
@@ -170,8 +198,10 @@ export class NetSession extends Emitter {
     const first = setup.first === this.role ? 0 : 1;
     this.game = new Game({ rules, first, boards: [new Board(null), new Board(null)] });
     this.phase = 'placing';
+    this._cancelCountdown();
     this.myReady = false;
     this.oppReady = false;
+    this.readyFleet = null;
     this.pending = null;
     this.oppFleet = null;
     this.revealVerified = null;
@@ -180,11 +210,49 @@ export class NetSession extends Emitter {
     this.emit('setup', { rules, first, round: this.round });
   }
 
-  _maybeStartBattle() {
-    if (this.phase === 'placing' && this.myReady && this.oppReady) {
-      this.phase = 'battle';
-      this.emit('battle', { first: this.game.first });
+  /** Host: sind beide bereit, Countdown starten; danach beginnt das Gefecht. */
+  _maybeCountdown() {
+    if (this.role !== 'host' || this.phase !== 'placing') return;
+    if (!this.myReady || !this.oppReady) {
+      this._cancelCountdown();
+      return;
     }
+    if (this.countingDown) return;
+    this.countingDown = true;
+    this.send({ t: 'countdown', gameId: this.gameId, ms: this.countdownMs });
+    this.emit('countdown', { ms: this.countdownMs });
+    if (this.countdownMs <= 0) {
+      this._startBattle();
+      return;
+    }
+    this.countdownTimer = this.timers.set(() => {
+      this.countdownTimer = null;
+      this._startBattle();
+    }, this.countdownMs);
+  }
+
+  _cancelCountdown() {
+    if (this.countdownTimer !== null) {
+      this.timers.clear(this.countdownTimer);
+      this.countdownTimer = null;
+    }
+    if (this.countingDown) {
+      this.countingDown = false;
+      this.emit('countdownCancel', {});
+    }
+  }
+
+  /** Host: Gefecht beginnen und dem Gast den Start melden. */
+  _startBattle() {
+    if (this.role !== 'host' || this.phase !== 'placing' || !this.myReady || !this.oppReady) return;
+    this.send({ t: 'start', gameId: this.gameId });
+    this._enterBattle();
+  }
+
+  _enterBattle() {
+    this.countingDown = false;
+    this.phase = 'battle';
+    this.emit('battle', { first: this.game.first });
   }
 
   _maybeRematch() {
@@ -196,6 +264,7 @@ export class NetSession extends Emitter {
       t: 'sync',
       gameId: this.gameId,
       ready: this.myReady,
+      started: this.phase === 'battle' || this.phase === 'over',
       incoming: this.myBoard ? this.myBoard.shots : [],
     });
     if (this.phase === 'over') this._sendReveal();
@@ -258,7 +327,9 @@ export class NetSession extends Emitter {
     shots.forEach((s) => enemy.record(s));
     this.game.boards[1] = enemy;
     this.pending = null; // entweder schon aufgelöst oder nie angekommen
-    if (this.phase === 'placing') this._maybeStartBattle();
+    // Gast: Der Host hatte das Gefecht schon begonnen, die Start-Nachricht ging aber verloren.
+    if (this.role === 'guest' && msg.started && this.phase === 'placing') this._guestStart();
+    if (this.phase === 'placing') this._maybeCountdown();
     if (this.phase === 'battle') this._checkOver();
     this.emit('sync', {});
   }
@@ -267,7 +338,38 @@ export class NetSession extends Emitter {
     if (!this._sameGame(msg) || this.phase !== 'placing') return;
     this.oppReady = true;
     this.emit('opponentReady', {});
-    this._maybeStartBattle();
+    this._maybeCountdown();
+  }
+
+  on_unready(msg) {
+    // Nach dem Start (Host hat schon begonnen) gilt der Widerruf nicht mehr.
+    if (!this._sameGame(msg) || this.phase !== 'placing') return;
+    this.oppReady = false;
+    this._cancelCountdown();
+    this.emit('opponentUnready', {});
+  }
+
+  on_countdown(msg) {
+    if (this.role !== 'guest' || !this._sameGame(msg) || this.phase !== 'placing') return;
+    const ms = Number.isFinite(msg.ms) ? Math.max(0, Math.min(10000, msg.ms)) : COUNTDOWN_MS;
+    this.countingDown = true;
+    this.emit('countdown', { ms });
+  }
+
+  on_start(msg) {
+    if (this.role !== 'guest' || !this._sameGame(msg) || this.phase !== 'placing') return;
+    this._guestStart();
+  }
+
+  _guestStart() {
+    if (!this.myReady) {
+      // Knapp zu spät widerrufen: Der Host hatte schon gestartet. Dann gilt die zuletzt bestätigte Aufstellung.
+      if (!this.readyFleet) return;
+      this.myReady = true;
+      this.game.boards[0] = new Board(this.readyFleet);
+      this.emit('lateStart', {});
+    }
+    this._enterBattle();
   }
 
   on_shot(msg) {
