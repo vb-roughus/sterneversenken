@@ -235,6 +235,9 @@ class MainActivity : ComponentActivity() {
             "woff" -> "font/woff"
             "ttf" -> "font/ttf"
             "txt" -> "text/plain"
+            "ogg" -> "audio/ogg"
+            "mp3" -> "audio/mpeg"
+            "wav" -> "audio/wav"
             else -> "application/octet-stream"
         }
     }

@@ -113,6 +113,10 @@
           <p>Ein Spieler wählt <b>Spiel eröffnen</b>, der andere <b>Spiel beitreten</b> und tippt auf den Namen. Die Handys verbinden sich direkt über Bluetooth und WLAN. Es braucht weder Internet noch einen Router. Bluetooth und Standort sollten eingeschaltet sein.</p>
           <p>Reisst die Verbindung ab, suchen sich die Handys automatisch wieder und die Partie geht dort weiter, wo sie war.</p>
         </div>
+        <div class="panel">
+          <h3>Mitwirkende</h3>
+          <p>Startsound: „Custom Powerful Thunderous Speed Boost“ von artninja, freesound.org/s/826627 (gekürzt). Schriften: Orbitron und Share Tech Mono (SIL Open Font License). Alle anderen Geräusche werden im Spiel erzeugt.</p>
+        </div>
       </div>
     </section>
 
@@ -200,6 +204,12 @@
         </div>
         <button type="button" class="btn primary big" data-action="ready">Bereit</button>
         <p class="opp-status" data-bind="opp-status"></p>
+      </div>
+      <div class="countdown" id="countdown" hidden aria-live="assertive">
+        <div class="cd-box">
+          <span class="cd-num">3</span>
+          <span class="cd-label">Gefecht beginnt</span>
+        </div>
       </div>
     </section>
 
