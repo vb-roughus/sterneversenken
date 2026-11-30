@@ -128,6 +128,20 @@ export const sfx = {
     tone({ type: 'sawtooth', from: base, to: base / 9, dur: 0.22, vol: 0.18 });
     tone({ type: 'square', from: base * 1.5, to: base / 6, dur: 0.16, vol: 0.08, delay: 0.02 });
   },
+  /** Doppelschuss des Turbolasers mit dumpfem Rückstoss. */
+  turbolaser() {
+    for (const d of [0, 0.04]) {
+      tone({ type: 'sawtooth', from: 1150, to: 120, dur: 0.24, vol: 0.15, delay: d });
+      tone({ type: 'square', from: 1700, to: 190, dur: 0.15, vol: 0.06, delay: d + 0.015 });
+    }
+    tone({ type: 'sine', from: 150, to: 45, dur: 0.2, vol: 0.28 });
+  },
+  /** Kurzes Servo-Surren, wenn der Geschützturm schwenkt (lauter bei grösserem Winkel). */
+  servo(deg = 30) {
+    const k = Math.min(1, deg / 90);
+    tone({ type: 'sawtooth', from: 160, to: 240 + 120 * k, dur: 0.1, vol: 0.03 + 0.04 * k });
+    noise({ dur: 0.09, vol: 0.03 + 0.03 * k, filter: 'bandpass', from: 900, to: 1800, q: 4 });
+  },
   miss() {
     noise({ dur: 0.45, vol: 0.18, filter: 'bandpass', from: 2500, to: 400, q: 1.2 });
   },
