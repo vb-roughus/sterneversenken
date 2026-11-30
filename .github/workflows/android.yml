@@ -1,7 +1,9 @@
 name: Android APK
 
+# Pull Requests werden automatisch gebaut und getestet (ohne Release).
+# Ein neues Release (APK + Update-Hinweis in der App) entsteht nur von Hand:
+# Actions → „Android APK“ → „Run workflow“ auf main.
 on:
-  push:
   pull_request:
   workflow_dispatch:
 
@@ -39,10 +41,10 @@ jobs:
           name: sterneversenken-apk
           path: sterneversenken.apk
 
-      # Auf main: APK als Release "latest" veröffentlichen, damit man sie direkt
-      # auf dem Handy herunterladen kann.
+      # Nur beim manuellen Start auf main: APK als Release "latest" veröffentlichen,
+      # damit man sie direkt auf dem Handy herunterladen kann und die App das Update anbietet.
       - name: Release aktualisieren
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
