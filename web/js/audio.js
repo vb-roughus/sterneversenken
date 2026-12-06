@@ -1,4 +1,4 @@
-// Alle Geräusche werden live synthetisiert – keine Audiodateien nötig.
+// Geräusche werden live synthetisiert; nur Spielstart und Ergebnis-Musik sind Audiodateien (web/sounds).
 
 import { bridge, callNative } from './native.js';
 
@@ -10,11 +10,13 @@ let enabled = true;
 export function setSoundEnabled(on) {
   enabled = on;
   if (on && ctx) preloadSamples();
+  if (!on) stopMusic(0.2);
 }
 
 // ---- Aufgenommene Sounds (Dateien in web/sounds) ------------------------------------------
 const SAMPLE_URLS = {
   start: 'sounds/start.ogg', // Spielstart nach dem Countdown (Quelle siehe web/sounds/CREDITS.txt)
+  result: 'sounds/result.ogg', // Musik zur Ergebnisanzeige, 30 s (Quelle siehe web/sounds/CREDITS.txt)
 };
 const samples = new Map(); // Name -> AudioBuffer (geladen) oder Promise (lädt noch)
 
@@ -54,6 +56,52 @@ function playSample(name, vol = 0.85) {
   src.start();
   return true;
 }
+
+// ---- Musik (längere Stücke, die man wieder anhalten kann) -------------------------------------
+let music = null; // { src, gain }
+
+/** Spielt ein geladenes Stück; ein laufendes wird vorher ausgeblendet. false, wenn es (noch) nicht da ist. */
+export function playMusic(name, vol = 0.8) {
+  stopMusic(0.15);
+  const c = ac();
+  const buffer = samples.get(name);
+  if (!c || !(buffer instanceof AudioBuffer)) return false;
+  const src = c.createBufferSource();
+  src.buffer = buffer;
+  const gain = c.createGain();
+  gain.gain.value = vol;
+  src.connect(gain).connect(master);
+  const m = { src, gain };
+  src.onended = () => {
+    if (music === m) music = null;
+  };
+  music = m;
+  src.start();
+  return true;
+}
+
+/** Laufende Musik sanft ausblenden (fade in Sekunden). */
+export function stopMusic(fade = 0.8) {
+  if (!music || !ctx) return;
+  const { src, gain } = music;
+  music = null;
+  const t = ctx.currentTime;
+  gain.gain.cancelScheduledValues(t);
+  gain.gain.setValueAtTime(gain.gain.value, t);
+  gain.gain.linearRampToValueAtTime(0.0001, t + fade);
+  try {
+    src.stop(t + fade + 0.02);
+  } catch {
+    /* schon zu Ende */
+  }
+}
+
+export const musicPlaying = () => !!music;
+
+// App im Hintergrund: Musik nicht weiterlaufen lassen
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) stopMusic(0.2);
+});
 
 function ac() {
   if (!enabled) return null;

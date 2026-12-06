@@ -3,7 +3,7 @@
 import { FLEET, cellsOf, coordLabel, shipDef } from './engine.js';
 import { BoardView, fleetIcons } from './boardview.js';
 import { laser, explode, sinkShip, fireworks, wreckage, slam, flashScreen, shakeOffset, wait } from './fx.js';
-import { sfx, vibrate } from './audio.js';
+import { sfx, vibrate, playMusic, stopMusic } from './audio.js';
 import { Turret } from './turret.js';
 
 const MY_LASER = '#5dff9a';
@@ -307,6 +307,7 @@ export class BattleUI {
     r.hidden = false;
     r.classList.remove('peek');
     this.ownWrap.classList.remove('focus');
+    playMusic('result'); // Musik zum Ergebnis (läuft bis zum Ende oder bis zur nächsten Runde)
   }
 
   setResultNote(text, alert = false) {
@@ -316,7 +317,9 @@ export class BattleUI {
     noteEl.classList.toggle('alert', alert);
   }
 
+  /** Ergebnis schliessen (neue Runde oder zurück ins Menü); die Musik blendet aus. */
   hideResult() {
+    if (!this.resultEl.hidden) stopMusic();
     this.resultEl.hidden = true;
   }
 }

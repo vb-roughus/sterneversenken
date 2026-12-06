@@ -89,7 +89,10 @@ Schiffsnamen und -grössen stehen zentral in `web/js/engine.js` (`FLEET`), die G
 
 Orbitron und Share Tech Mono, beide unter der SIL Open Font License (siehe `web/fonts/`).
 
-Die Spielgeräusche werden live synthetisiert. Ausnahme ist der Startsound nach dem Countdown
-(`web/sounds/start.ogg`): „Custom Powerful Thunderous Speed Boost“ von **artninja** auf Freesound
-(https://freesound.org/s/826627/), gekürzt und umgewandelt. Lizenz und Namensnennung siehe
-`web/sounds/CREDITS.txt`.
+Die Spielgeräusche werden live synthetisiert. Ausnahmen (beide von Freesound, gekürzt und umgewandelt;
+Lizenz und Namensnennung siehe `web/sounds/CREDITS.txt`):
+
+- Startsound nach dem Countdown (`web/sounds/start.ogg`): „Custom Powerful Thunderous Speed Boost“
+  von **artninja** (https://freesound.org/s/826627/).
+- Musik zur Ergebnisanzeige (`web/sounds/result.ogg`): „Cinematic 30 sec“ von **litesaturation**
+  (https://freesound.org/s/785634/).

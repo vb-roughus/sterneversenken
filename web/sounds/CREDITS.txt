@@ -7,3 +7,14 @@ Bearbeitung: Stille am Anfang und Ende entfernt, kurz ausgeblendet, als Ogg Vorb
 
 Lizenz: bitte auf der Freesound-Seite prüfen (dort steht die vom Urheber gewählte
 Creative-Commons-Lizenz). Diese Datei nennt den Urheber, wie es CC BY/CC BY-NC verlangen.
+
+result.ogg
+==========
+
+"Cinematic 30 sec" von litesaturation
+Quelle: https://freesound.org/s/785634/
+Bearbeitung: um 5 dB leiser, Stille am Ende entfernt, letzte Sekunde ausgeblendet,
+als Ogg Vorbis gespeichert. Wird bei der Ergebnisanzeige nach dem Gefecht gespielt.
+
+Lizenz: bitte auf der Freesound-Seite prüfen (dort steht die vom Urheber gewählte
+Creative-Commons-Lizenz). Diese Datei nennt den Urheber, wie es CC BY/CC BY-NC verlangen.
