@@ -30,6 +30,11 @@ dabei nicht – das wird bewusst von Hand ausgelöst, damit nicht jede kleine Ä
   herunterladen und entpacken.
 
 Auf dem Handy „Installation aus unbekannten Quellen“ erlauben und die APK öffnen.
+
+**Weitergeben:** In der App im Menü *Spiel teilen* wählen. Entweder geht der Download-Link
+(https://github.com/vb-roughus/sterneversenken/releases/download/latest/sterneversenken.apk) über den
+Android-Teilen-Dialog raus, oder gleich die installierte App als APK-Datei – z. B. per Quick Share oder
+Bluetooth, auch ohne Internet.
 Beim ersten Spiel mit zwei Handys fragt die App nach den Berechtigungen **Standort** und
 **Geräte in der Nähe**. Google Nearby braucht beide, auch auf neuen Android-Versionen.
 Fehlt eine, zeigt die App an, welche, und öffnet auf Wunsch direkt die Einstellungen.

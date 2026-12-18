@@ -191,6 +191,11 @@ button { font: inherit; color: inherit; }
 .callsign b { color: var(--text); }
 .menu { display: flex; flex-direction: column; gap: 12px; }
 .menu-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.share-btn { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 10px; }
+.share-icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.share-icon circle { fill: currentColor; stroke: none; }
+/* Teilen-Auswahl: Knöpfe untereinander, damit die Beschriftungen Platz haben */
+#dialog[data-kind="share"] .overlay-buttons { grid-auto-flow: row; }
 .menu-note {
   margin: -2px 0 4px;
   padding: 10px 12px;
