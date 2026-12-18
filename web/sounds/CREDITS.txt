@@ -14,7 +14,7 @@ result.ogg
 "Cinematic 30 sec" von litesaturation
 Quelle: https://freesound.org/s/785634/
 Bearbeitung: um 5 dB leiser, Stille am Ende entfernt, letzte Sekunde ausgeblendet,
-als Ogg Vorbis gespeichert. Wird bei der Ergebnisanzeige nach dem Gefecht gespielt.
+als Ogg Vorbis gespeichert. Wird nach dem Gefecht beim Sieger zur Ergebnisanzeige gespielt.
 
 Lizenz: bitte auf der Freesound-Seite prüfen (dort steht die vom Urheber gewählte
 Creative-Commons-Lizenz). Diese Datei nennt den Urheber, wie es CC BY/CC BY-NC verlangen.
