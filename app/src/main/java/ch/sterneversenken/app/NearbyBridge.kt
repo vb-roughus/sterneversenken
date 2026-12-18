@@ -34,7 +34,7 @@ import org.json.JSONObject
  *
  * Aufrufe aus JavaScript kommen über window.AndroidBridge, Ereignisse gehen über
  * window.__nativeEvent(type, data) zurück an die Seite (siehe web/js/native.js).
- * Ausserdem: Einstellungen öffnen, Vibration und Updates (siehe [Updater]).
+ * Ausserdem: Einstellungen öffnen, Vibration, Updates (siehe [Updater]) und Teilen (siehe [Sharer]).
  */
 class NearbyBridge(
     private val activity: MainActivity,
@@ -47,6 +47,7 @@ class NearbyBridge(
     private var myName = "Pilot"
     @Volatile private var active = true
     private val updater = Updater(activity) { type, data -> emit(type, data) }
+    private val sharer = Sharer(activity) { type, data -> emit(type, data) }
 
     // ---- Aufrufe aus JavaScript -----------------------------------------------------------
 
@@ -153,6 +154,17 @@ class NearbyBridge(
     fun startUpdate() {
         main.post { updater.start() }
     }
+
+    @JavascriptInterface
+    fun canShareApk(): Boolean = sharer.canShareApk()
+
+    @JavascriptInterface
+    fun shareText(subject: String, text: String) {
+        main.post { sharer.shareText(subject, text) }
+    }
+
+    @JavascriptInterface
+    fun shareApk(text: String) = sharer.shareApk(text)
 
     // ---- Lebenszyklus ---------------------------------------------------------------------
 

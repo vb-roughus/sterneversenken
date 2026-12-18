@@ -48,6 +48,7 @@
             <button type="button" class="btn ghost" data-go="settings">Einstellungen</button>
             <button type="button" class="btn ghost" data-go="help">Anleitung</button>
           </div>
+          <button type="button" class="btn ghost share-btn" data-action="share"><svg class="share-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>Spiel teilen</button>
         </nav>
       </div>
     </section>
@@ -112,6 +113,7 @@
           <h3>Zwei Handys verbinden</h3>
           <p>Ein Spieler wählt <b>Spiel eröffnen</b>, der andere <b>Spiel beitreten</b> und tippt auf den Namen. Die Handys verbinden sich direkt über Bluetooth und WLAN. Es braucht weder Internet noch einen Router. Bluetooth und Standort sollten eingeschaltet sein.</p>
           <p>Reisst die Verbindung ab, suchen sich die Handys automatisch wieder und die Partie geht dort weiter, wo sie war.</p>
+          <p>Hat das andere Handy die App noch nicht? Im Menü <b>Spiel teilen</b> wählen: entweder den Download-Link senden oder gleich die App-Datei, z. B. per Quick Share oder Bluetooth. Das klappt auch ohne Internet.</p>
         </div>
         <div class="panel">
           <h3>Mitwirkende</h3>
@@ -160,6 +162,7 @@
           <div class="notice-buttons"></div>
         </div>
         <p class="hint center">Sichtbar als <b data-bind="name"></b>. Auf dem zweiten Handy „Spiel beitreten“ wählen.</p>
+        <p class="hint center">Das andere Handy hat die App noch nicht? <button type="button" class="link" data-action="share">App teilen</button></p>
         <div class="panel">
           <h3>Regeln für diese Partie</h3>
           <div class="rules" data-rules></div>

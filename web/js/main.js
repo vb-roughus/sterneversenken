@@ -9,6 +9,7 @@ import { sfx, unlockAudio, setSoundEnabled, setVibrateEnabled, vibrate } from '.
 import { wait, pulse, slam, flashScreen } from './fx.js';
 import { shipSvg } from './ships.js';
 import { bridge, callNative, nativeEvents } from './native.js';
+import { shareLink, shareApk, canShareApk } from './share.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1221,6 +1222,33 @@ function setupUpdates() {
   checkForUpdate(false);
 }
 
+// ==== Spiel teilen ======================================================================
+
+/** Auswahl: Download-Link senden oder (in der App) die App-Datei selbst. */
+async function openShare() {
+  const apk = canShareApk();
+  const choice = await dialog({
+    kind: 'share',
+    title: 'Spiel teilen',
+    text: apk
+      ? 'Schick deinen Freunden den Download-Link – oder gleich die App als Datei, ganz ohne Internet (z. B. per Quick Share oder Bluetooth). Die App gibt es nur für Android.'
+      : 'Schick deinen Freunden den Download-Link. Die App gibt es nur für Android.',
+    buttons: [
+      { label: 'Link senden', value: 'link', primary: true },
+      ...(apk ? [{ label: 'App-Datei senden', value: 'apk' }] : []),
+      { label: 'Abbrechen', value: null },
+    ],
+  });
+  if (choice === 'link') {
+    const result = await shareLink(settings.name);
+    if (result === 'copied') toast('Nachricht mit Link kopiert – jetzt einfügen und senden.');
+    else if (result === 'failed') toast('Teilen hat nicht geklappt.', true);
+  } else if (choice === 'apk') {
+    shareApk();
+  }
+}
+nativeEvents.on('share-error', ({ message }) => toast(message || 'Teilen hat nicht geklappt.', true));
+
 // ==== Ereignisse =======================================================================
 
 function goBack() {
@@ -1312,6 +1340,10 @@ document.addEventListener('click', (e) => {
     case 'update':
       sfx.click();
       onUpdateAction();
+      break;
+    case 'share':
+      sfx.click();
+      openShare();
       break;
     case 'pass-continue':
       sfx.click();
