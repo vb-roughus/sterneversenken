@@ -307,7 +307,8 @@ export class BattleUI {
     r.hidden = false;
     r.classList.remove('peek');
     this.ownWrap.classList.remove('focus');
-    playMusic('result'); // Musik zum Ergebnis (läuft bis zum Ende oder bis zur nächsten Runde)
+    // Siegermusik – nur für den Sieger (läuft bis zum Ende oder bis zur nächsten Runde).
+    if (tone === 'win') playMusic('result');
   }
 
   setResultNote(text, alert = false) {
