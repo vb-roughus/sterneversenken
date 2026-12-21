@@ -1,3 +1,14 @@
+laser.ogg
+=========
+
+"Sci-Fi Weapon Shoot Firing Pulse DN-05" von RescopicSound
+Quelle: vom Spieler bereitgestellt (Datei rescopicsound-sci-fi-weapon-shoot-firing-pulse-dn-05-233832.mp3,
+dem Namen nach von Pixabay, Nr. 233832).
+Bearbeitung: Stille am Anfang entfernt, um 4 dB leiser, kurz ausgeblendet, als Ogg Vorbis gespeichert.
+Wird bei jedem Laserschuss gespielt (Schüsse des Gegners etwas tiefer).
+
+Lizenz: bitte auf der Quellseite prüfen.
+
 start.ogg
 =========
 

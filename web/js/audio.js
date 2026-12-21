@@ -1,4 +1,4 @@
-// Geräusche werden live synthetisiert; nur Spielstart und Ergebnis-Musik sind Audiodateien (web/sounds).
+// Geräusche werden live synthetisiert; nur Laserschuss, Spielstart und Ergebnis-Musik sind Audiodateien (web/sounds).
 
 import { bridge, callNative } from './native.js';
 
@@ -15,6 +15,7 @@ export function setSoundEnabled(on) {
 
 // ---- Aufgenommene Sounds (Dateien in web/sounds) ------------------------------------------
 const SAMPLE_URLS = {
+  laser: 'sounds/laser.ogg', // Laserschuss (Quelle siehe web/sounds/CREDITS.txt)
   start: 'sounds/start.ogg', // Spielstart nach dem Countdown (Quelle siehe web/sounds/CREDITS.txt)
   result: 'sounds/result.ogg', // Musik zur Ergebnisanzeige, 30 s (Quelle siehe web/sounds/CREDITS.txt)
 };
@@ -43,13 +44,14 @@ function preloadSamples() {
   }
 }
 
-/** Spielt einen geladenen Sound; false, wenn er (noch) nicht da ist. */
-function playSample(name, vol = 0.85) {
+/** Spielt einen geladenen Sound (rate < 1: tiefer); false, wenn er (noch) nicht da ist. */
+function playSample(name, vol = 0.85, rate = 1) {
   const c = ac();
   const buffer = samples.get(name);
   if (!c || !(buffer instanceof AudioBuffer)) return false;
   const src = c.createBufferSource();
   src.buffer = buffer;
+  src.playbackRate.value = rate;
   const g = c.createGain();
   g.gain.value = vol;
   src.connect(g).connect(master);
@@ -171,13 +173,16 @@ export const sfx = {
   select() {
     tone({ type: 'triangle', from: 600, to: 1200, dur: 0.07, vol: 0.15 });
   },
+  /** Laserschuss; der Gegner feuert etwas tiefer. Synthetisch nur, solange die Datei noch lädt. */
   laser(enemy = false) {
+    if (playSample('laser', enemy ? 0.5 : 0.6, enemy ? 0.82 : 1)) return;
     const base = enemy ? 900 : 1500;
     tone({ type: 'sawtooth', from: base, to: base / 9, dur: 0.22, vol: 0.18 });
     tone({ type: 'square', from: base * 1.5, to: base / 6, dur: 0.16, vol: 0.08, delay: 0.02 });
   },
-  /** Doppelschuss des Turbolasers mit dumpfem Rückstoss. */
+  /** Schuss aus dem Geschützturm (synthetisch: Doppelschuss mit dumpfem Rückstoss). */
   turbolaser() {
+    if (playSample('laser', 0.6)) return;
     for (const d of [0, 0.04]) {
       tone({ type: 'sawtooth', from: 1150, to: 120, dur: 0.24, vol: 0.15, delay: d });
       tone({ type: 'square', from: 1700, to: 190, dur: 0.15, vol: 0.06, delay: d + 0.015 });
