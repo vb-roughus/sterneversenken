@@ -5,7 +5,7 @@ import { getTransport } from './net.js';
 import { Starfield } from './starfield.js';
 import { Placement } from './placement.js';
 import { BattleUI } from './battle.js';
-import { sfx, unlockAudio, setSoundEnabled, setVibrateEnabled, vibrate } from './audio.js';
+import { sfx, unlockAudio, setSoundEnabled, setVibrateEnabled, setLaserSound, previewLaser, vibrate } from './audio.js';
 import { wait, pulse, slam, flashScreen } from './fx.js';
 import { shipSvg } from './ships.js';
 import { bridge, callNative, nativeEvents } from './native.js';
@@ -34,6 +34,7 @@ function loadSettings() {
     sound: s.sound !== false,
     vibrate: s.vibrate !== false,
     oneTap: s.oneTap !== false, // Feuern mit einem Tipp (Einhandbedienung)
+    laser: s.laser === 1 ? 1 : 2, // Lasersound: 1 = Original (synthetisch), 2 = aufgenommen
     rules: normalizeRules(s.rules),
     aiLevel: AI_LEVELS.some((l) => l.id === s.aiLevel) ? s.aiLevel : 'normal',
   };
@@ -50,6 +51,7 @@ function saveSettings() {
 saveSettings();
 setSoundEnabled(settings.sound);
 setVibrateEnabled(settings.vibrate);
+setLaserSound(settings.laser);
 
 function bindText(key, text) {
   $$(`[data-bind="${key}"]`).forEach((el) => {
@@ -218,6 +220,20 @@ function setupSettings() {
       saveSettings();
     });
   }
+  // Lasersound: Auswahl merken und gleich zum Anhören abspielen
+  const laserBtns = $$('[data-laser]');
+  const markLaser = () =>
+    laserBtns.forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.laser) === settings.laser)));
+  markLaser();
+  $('[data-laser-sound]').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-laser]');
+    if (!b) return;
+    settings.laser = Number(b.dataset.laser) === 1 ? 1 : 2;
+    setLaserSound(settings.laser);
+    saveSettings();
+    markLaser();
+    previewLaser();
+  });
   $('[data-fleet-list]').innerHTML = FLEET.map(
     (d) => `<li><span class="fleet-icon" style="--len:${d.size}">${shipSvg(d.id, d.size)}</span>${esc(d.name)} · ${d.size} Felder</li>`,
   ).join('');
