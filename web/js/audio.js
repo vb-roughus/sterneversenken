@@ -6,11 +6,27 @@ let ctx = null;
 let master = null;
 let noiseBuf = null;
 let enabled = true;
+let laserSound = 2; // 1: synthetisch (Original), 2: aufgenommen (web/sounds/laser.ogg)
 
 export function setSoundEnabled(on) {
   enabled = on;
   if (on && ctx) preloadSamples();
   if (!on) stopMusic(0.2);
+}
+
+/** Lasersound wählen (Einstellungen): 1 = Original (synthetisch), 2 = aufgenommener Schuss. */
+export function setLaserSound(n) {
+  laserSound = n === 1 ? 1 : 2;
+}
+
+/** Gewählten Lasersound zum Anhören abspielen; wartet, falls die Datei noch lädt. */
+export async function previewLaser() {
+  if (!ac()) return;
+  if (laserSound === 2) {
+    preloadSamples();
+    await samples.get('laser');
+  }
+  sfx.turbolaser();
 }
 
 // ---- Aufgenommene Sounds (Dateien in web/sounds) ------------------------------------------
@@ -173,16 +189,16 @@ export const sfx = {
   select() {
     tone({ type: 'triangle', from: 600, to: 1200, dur: 0.07, vol: 0.15 });
   },
-  /** Laserschuss; der Gegner feuert etwas tiefer. Synthetisch nur, solange die Datei noch lädt. */
+  /** Laserschuss; der Gegner feuert etwas tiefer. Sound 2 synthetisch nur, solange die Datei noch lädt. */
   laser(enemy = false) {
-    if (playSample('laser', enemy ? 0.5 : 0.6, enemy ? 0.82 : 1)) return;
+    if (laserSound === 2 && playSample('laser', enemy ? 0.5 : 0.6, enemy ? 0.82 : 1)) return;
     const base = enemy ? 900 : 1500;
     tone({ type: 'sawtooth', from: base, to: base / 9, dur: 0.22, vol: 0.18 });
     tone({ type: 'square', from: base * 1.5, to: base / 6, dur: 0.16, vol: 0.08, delay: 0.02 });
   },
-  /** Schuss aus dem Geschützturm (synthetisch: Doppelschuss mit dumpfem Rückstoss). */
+  /** Schuss aus dem Geschützturm (Sound 1: Doppelschuss mit dumpfem Rückstoss). */
   turbolaser() {
-    if (playSample('laser', 0.6)) return;
+    if (laserSound === 2 && playSample('laser', 0.6)) return;
     for (const d of [0, 0.04]) {
       tone({ type: 'sawtooth', from: 1150, to: 120, dur: 0.24, vol: 0.15, delay: d });
       tone({ type: 'square', from: 1700, to: 190, dur: 0.15, vol: 0.06, delay: d + 0.015 });

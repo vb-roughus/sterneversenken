@@ -280,6 +280,8 @@ button { font: inherit; color: inherit; }
   text-transform: uppercase;
   cursor: pointer;
 }
+.segmented.two { grid-template-columns: repeat(2, 1fr); }
+.laser-label { margin-top: 14px; }
 .segmented button[aria-pressed="true"] { border-color: var(--gold); background: rgba(255, 213, 74, .18); color: #fff3c4; }
 .fleet-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
 .fleet-list li { display: flex; align-items: center; gap: 10px; font: 14px var(--mono); }
